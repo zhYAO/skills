@@ -8,7 +8,7 @@
 
 | 技能 | 适用场景 | 工作方式与产出 |
 | --- | --- | --- |
-| [z-context-audit](./z-context-audit/SKILL.md) | 判断仓库里的智能体指令、技能和架构规范哪些值得保留 | 在新分支上把可执行的规则转为自动检查，再用 A/B/C 盲法实验评估其余内容。保留清单、评分卡和处置依据。 |
+| [z-context-audit](./z-context-audit/SKILL.md) | 评估仓库指令、技能和架构规范的实际价值 | 将可执行规则迁入自动检查，用开放式盲测比较成功率、质量、定位成本和安全性。保留可用的根指南，评分触顶时暂停淘汰。 |
 | [z-100x-audit](./z-100x-audit/SKILL.md) | 评估提速 100 倍、删除一半代码的可行性，排查隐含不变量，或将历史缺陷归纳为属性测试 | 先确认审计范围和基线，全程只读。报告列出证据、收益估算、风险、验证方法和回滚路径。 |
 | [z-feature-code](./z-feature-code/SKILL.md) | 从 BRD 或用户说明梳理需求，或按已确认的方案继续开发 | 对照代码复核需求文档和技术方案，确认后按切片实现，逐片汇报验证结果和整体进度。 |
 
@@ -16,7 +16,7 @@
 
 把所需技能的完整目录复制到目标 agent 的技能目录，保留原目录名。`SKILL.md` 顶部的 `description` 描述适用场景，也可以直接在请求中点名技能。`_template/` 仅供创建新技能时复制。
 
-- `z-context-audit` 需要 Git 和 Python 3。运行实验前先读[实验规程](./z-context-audit/references/protocol.md)，确认能隔离各次运行并独立评分。
+- `z-context-audit` 需要 Git 和 Python 3。按[实验规程](./z-context-audit/references/protocol.md)预登记 A/B/C 组，需要评估根指南时可加空白对照 D。脚本负责登记和计分，执行环境须支持隔离与独立盲评。
 - `z-100x-audit` 调用时可以指定要审计的模块和目标指标。
 - `z-feature-code` 附有[脱敏案例](./z-feature-code/references/case-study.md)。技术方案中的流程图可用项目预览或 `mermaid-cli` 验证。
 
