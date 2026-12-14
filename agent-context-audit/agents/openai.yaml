@@ -1,0 +1,4 @@
+interface:
+  display_name: "智能体上下文审计"
+  short_description: "将仓库指令转为自动检查，用盲法消融实验决定文档和技能的去留"
+  default_prompt: "使用 $agent-context-audit 在当前仓库新建分支，逐条盘点智能体指令，落实自动检查，预登记并完成三组盲法消融评估，按评分卡精简上下文。"
