@@ -1,0 +1,71 @@
+{
+  "title": "溪谷图鉴观察簿",
+  "scope": "从图鉴进入详情，收录一只翠鸟，再返回重进。核对底部计数和按钮状态。",
+  "environment": "微信开发者工具 2.01.2510290 · 模拟器 390 × 844 · 基础库 3.0.2 · 本机模拟接口",
+  "limits": "演示用例。修复前刻意复现了按钮状态遗漏。结论仅覆盖模拟器中的底部操作区，未验证真机或线上服务。",
+  "references": [
+    {
+      "id": "D01",
+      "group": "详情页底部操作区",
+      "title": "未收录",
+      "source": "图鉴示例稿 · D01 · 底部操作区",
+      "image": "target-empty.png",
+      "focus": [0, 85, 100, 15],
+      "rule": "观察簿显示 0，深绿色按钮写着「加入观察簿」，可点击。"
+    },
+    {
+      "id": "D02",
+      "group": "详情页底部操作区",
+      "title": "已收录",
+      "source": "图鉴示例稿 · D02 · 底部操作区",
+      "image": "target.png",
+      "focus": [0, 85, 100, 15],
+      "rule": "观察簿显示 1，浅绿色按钮带对勾，文字为「已收录」，不可重复点击。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "T03",
+      "group": "返回重进",
+      "requirement": "R02",
+      "ref": "D02",
+      "title": "返回后重进详情",
+      "steps": "收录翠鸟后点左上角返回，从图鉴再次点开同一张卡片。",
+      "before": {
+        "image": "before.png",
+        "actual": "计数仍为 1，按钮却变回「加入观察簿」且可点击。"
+      },
+      "image": "revisit.png",
+      "actual": "计数保持为 1，按钮仍是浅绿色「已收录」，对勾可见，按钮已禁用。",
+      "metric": "模拟器读取到 count = 1、disabled = true。原稿宽 390，截图宽 488，按相同内容宽度核对。",
+      "reviewed": true,
+      "status": "通过"
+    },
+    {
+      "id": "T01",
+      "group": "首次收录",
+      "requirement": "R01",
+      "ref": "D01",
+      "title": "空簿进入详情",
+      "steps": "从空观察簿进入图鉴，点开翠鸟卡片。",
+      "image": "empty.png",
+      "actual": "计数为 0，深绿色按钮显示「加入观察簿」，后续点击成功。",
+      "metric": "count = 0、disabled = false。",
+      "reviewed": true,
+      "status": "通过"
+    },
+    {
+      "id": "T02",
+      "group": "首次收录",
+      "requirement": "R01",
+      "ref": "D02",
+      "title": "收录完成",
+      "steps": "在详情底部点「加入观察簿」，等待本机接口返回。",
+      "image": "added.png",
+      "actual": "计数从 0 变为 1，按钮变为带对勾的浅绿色「已收录」，按钮已禁用。",
+      "metric": "count = 1、disabled = true。",
+      "reviewed": true,
+      "status": "通过"
+    }
+  ]
+}
