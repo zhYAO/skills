@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [z-context-audit](./z-context-audit/SKILL.md) | 评估仓库指令、技能和架构规范的实际价值 | 将可执行规则迁入自动检查，用开放式盲测比较成功率、质量、定位成本和安全性。保留可用的根指南，评分触顶时暂停淘汰。 |
 | [z-100x-audit](./z-100x-audit/SKILL.md) | 评估提速 100 倍、删除一半代码的可行性，排查隐含不变量，或将历史缺陷归纳为属性测试 | 先确认审计范围和基线，全程只读。报告列出证据、收益估算、风险、验证方法和回滚路径。 |
-| [z-feature-code](./z-feature-code/SKILL.md) | 从 BRD 或用户说明梳理需求，或按已确认的方案继续开发 | 对照代码复核需求文档和技术方案，确认后按切片实现，逐片汇报验证结果和整体进度。 |
+| [z-feature-code](./z-feature-code/SKILL.md) | 从 BRD、设计稿或用户说明梳理需求，或按已确认的方案继续开发 | 逐项核对功能和界面依据，复核需求与方案，按切片实现。微信小程序交付前实测全流程并逐张对照原稿。 |
 
 ## 安装与使用
 
@@ -18,7 +18,7 @@
 
 - `z-context-audit` 需要 Git 和 Python 3。按[实验规程](./z-context-audit/references/protocol.md)预登记 A/B/C 组，需要评估根指南时可加空白对照 D。脚本负责登记和计分，执行环境须支持隔离与独立盲评。
 - `z-100x-audit` 调用时可以指定要审计的模块和目标指标。
-- `z-feature-code` 附有[脱敏案例](./z-feature-code/references/case-study.md)。技术方案中的流程图可用项目预览或 `mermaid-cli` 验证。
+- `z-feature-code` 附有[脱敏案例](./z-feature-code/references/case-study.md)和[微信开发者工具实测步骤](./z-feature-code/references/wechat-devtools.md)。技术方案中的流程图可用项目预览或 `mermaid-cli` 验证。
 
 ## 目录约定
 

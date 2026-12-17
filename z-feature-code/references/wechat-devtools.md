@@ -1,0 +1,85 @@
+# 微信开发者工具实测与截图复核
+
+适用于微信小程序。按项目实际入口、构建脚本和验收范围执行。下文的命令、按钮和场景是测试示例，不能据此给产品加功能。
+
+## 1. 先列要走的路径
+
+按本期全部需求和已确认的设计版本列用例。每条从用户能进入的起点写到最终结果，标明前置数据、操作、预期、要截的状态和对应图号或节点。对每个分支查一遍有没有漏测，对实现多出的控件和行为反查出处。
+
+- 按业务区分角色、首次与再次进入、入口参数和历史数据。登录、扫码或分享有上下文时，从对应入口进入。直接打开结果页只能辅助定位。
+- 走完正常提交、返回重进及受影响的旧路径。按需求覆盖拒绝授权、取消、校验失败、接口异常、登录失效和恢复。用慢响应、连续点击或旧请求晚到检查重复提交、错页回填和一闪而过的额外提示。
+- 只测项目实际涉及的分支。例如在无加载提示、无重试入口的表单中，延迟返回并模拟失败，分别检查等待中和失败后有没有多出文案或按钮。若需求只规定失败文案，先核对获准借用的版式。
+
+## 2. 确认测的是本次构建
+
+1. 查项目说明、包管理器、构建配置和 `project.config.json`。记录源码版本与本地改动、目标环境、微信开发者工具版本、基础库、机型和窗口宽度。先跑相关 lint、测试和微信构建。
+2. 重新生成微信包，核对项目目录及 `miniprogramRoot` 指向的 `app.json`。框架源码改动后先等重新打包完成，再在工具内编译。检查编译面板、控制台、网络请求和首屏，特别留意 WXSS 解析、启动异常和白屏。
+3. 优先用项目已有测试环境和脚本。需要模拟时用独立测试包、虚构数据和本机服务，列出哪些请求或微信回调被替换。不要改正式环境配置或把测试入口写进产品。模拟包与交付包配置不同，交付包还要单独编译并检查启动。
+
+## 3. 在工具里操作并留证
+
+可直接在模拟器逐步操作并截图。自动化时先看项目脚本实际做了什么。脚本若只打开项目并提供场景切换，仍需完成点击、输入、返回、断言和截图。若模拟接口也由该脚本提供，用异步方式启动测试进程，避免等待进程退出时阻塞接口。
+
+Windows 上没有现成启动脚本时，可在开发者工具「设置 → 安全设置」确认已开启服务端口。把 `$cli` 设为本机 `cli.bat` 的完整路径，`$project` 设为包含 `project.config.json` 的测试项目目录，`$port` 选空闲的本机自动化端口。
+
+```powershell
+& $cli auto --project $project --auto-port $port
+```
+
+使用项目可用的 `miniprogram-automator`，等工具就绪后连接。下面演示从入口点进下一页并截图。把示例存为能加载该依赖的 `check.mjs`，先准备测试数据和截图目录。参数按顺序传入自动化端口、测试 AppID、带参数的入口、触发元素选择器、目标页路径（不含开头的 `/` 和查询参数）、就绪元素选择器、仓库外的 PNG 绝对路径。
+
+```powershell
+node check.mjs $port $testAppId $entry $selector $expectedPath $readySelector $imagePath
+```
+
+```js
+import assert from 'node:assert/strict'
+import { setTimeout as wait } from 'node:timers/promises'
+import automator from 'miniprogram-automator'
+
+const [port, appId, entry, selector, expectedPath, readySelector, imagePath] = process.argv.slice(2)
+assert.ok(imagePath, '请补全场景参数和截图路径')
+const mp = await automator.connect({ wsEndpoint: `ws://127.0.0.1:${port}` })
+try {
+  const actualId = await mp.evaluate(() => wx.getAccountInfoSync().miniProgram.appId)
+  assert.equal(actualId, appId, '请核对测试项目')
+  const page = await mp.reLaunch(entry)
+  assert.ok(page, '未进入起始页')
+  await page.waitFor(selector)
+  const trigger = await page.$(selector)
+  assert.ok(trigger, selector)
+  await trigger.tap()
+
+  // 点击完成时，微信可能仍在等待业务请求或页面切换。
+  const deadline = Date.now() + 10000
+  let result = await mp.currentPage()
+  while (result?.path !== expectedPath && Date.now() < deadline) {
+    await wait(100)
+    result = await mp.currentPage()
+  }
+  assert.equal(result?.path, expectedPath)
+  await result.waitFor(readySelector)
+  // 示例截取稳定的表单首屏。按实测过渡时间调整，短暂提示应在触发时另截。
+  await wait(600)
+  await mp.screenshot({ path: imagePath })
+} finally {
+  mp.disconnect()
+}
+```
+
+- 用 `input()` 填写、`navigateBack()` 返回，核对 `pageStack()`、字段保留或清空、请求参数和次数。等待可验证的状态，超时记录停在哪一步。示例只检查一次跳转，仍要补齐业务断言，并检查控制台和 `mp.on('exception', …)` 捕获的异常。
+- 用 `mockWxMethod` 替代测试环境无法调用的微信能力，或向现有授权按钮触发对应事件。分别记录模拟成功和拒绝的结果。失败时保存现场及脱敏日志。
+- 长页用 `mp.pageScrollTo(纵向位置)` 分段滚动，局部滚动区用对应 `scroll-view` 的 `scrollTo(x, y)`。相邻截图留一段重叠区域，检查底部内容、固定按钮和遮挡。返回后再截取需要还原的状态。
+- 完成后恢复替换的接口和回调，断开自动化连接，停止本次启动的模拟服务。只关闭自己启动的测试项目，保留用户原有会话。
+
+## 4. 逐张看图，再给结论
+
+1. 打开原稿和本次截图，按同一内容宽度并排核对。先看有无多余或遗漏，再看字号、行高、断行、间距、对齐、按钮热区、弹层位置、导航与安全区。区分设计像素、逻辑像素和截图倍率。例如 750 宽的稿上 188 高，在 375 逻辑宽下等比为 94。还要核对当前设备状态栏、胶囊和标题位置。
+2. 列出截图无法证明的项目。原生授权框、键盘、系统手势或 Canvas 未出现在截图里时，用窗口截图、实际交互、像素读取或扫码解码补证。依赖真实账号、后端或真机的结果单列，缺证时标为待验证。
+3. 逐项登记下面的记录。截图用脱敏数据，默认存到仓库外，以可打开的路径关联原图和实测图。缺稿、无法启动或仅在模拟环境验证时写明影响，不给出全流程通过结论。
+
+| 需求 / 场景 | 环境与数据来源 | 入口和操作 | 预期与原稿位置 | 实测与截图 | 结论与待办 |
+| --- | --- | --- | --- | --- | --- |
+| 示例 · 保存失败 | 微信模拟器，模拟保存失败 | 从列表进入编辑，保存后返回 | 需求指定的文案，注明获准借用的图号及区域 | 记录实际文案、行数、返回结果与截图路径 | 未执行，待实测 |
+
+汇总已执行与总用例数、已对照与应对照的截图数、失败项和未验证项。获准修复后重新构建，重走失败场景和关联旧流程，用新截图复核，保留修复前后的对应关系。

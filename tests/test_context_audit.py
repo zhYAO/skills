@@ -54,8 +54,14 @@ class ContextAudit(unittest.TestCase):
         snapshot("one-line")
         guide.write_text(GUIDE)
         snapshot("guide")
-        guide.write_text(GUIDE + "Use the existing pager.\n")
+        # Pin the bytes so both line endings are tested on every host.
+        inline = (GUIDE + "Use the existing pager.\n").encode("utf-8")
+        guide.write_bytes(inline)
         snapshot("inline")
+        guide.write_bytes(inline.replace(b"\n", b"\r\n"))
+        snapshot("inline-crlf")
+        guide.write_text(GUIDE.rstrip() + " Use the existing pager.\n")
+        snapshot("same-line")
         guide.write_text(GUIDE)
         rule.write_text("Check pagination.\n")
         snapshot("domain")
@@ -250,6 +256,17 @@ class ContextAudit(unittest.TestCase):
         self.plan["commits"]["B"] = "inline"
         self.register()
         self.assertEqual(len(self.audit), 12)
+
+    def test_crlf_domain_supplement(self):
+        """A Windows line break also separates the guide from its supplement."""
+        self.plan["commits"]["B"] = "inline-crlf"
+        self.register()
+        self.assertEqual(len(self.audit), 12)
+
+    def test_domain_supplement_requires_a_new_line(self):
+        """Appending to the final guide line still changes that line."""
+        self.plan["commits"]["B"] = "same-line"
+        self.register("B must retain C's usable root guide")
 
     def test_controls_may_not_share_a_leftover_registered_rule(self):
         self.plan["commits"] = dict(A="guide", B="full", C="domain", D="still-has-rules")

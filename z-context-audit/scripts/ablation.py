@@ -51,11 +51,13 @@ def tree(repo, commit):
 
 
 def text_blob(repo, path, entry):
+    """Read the tree entry at path from repo for line-based guide comparisons."""
     mode, kind, oid = entry
     require((mode, kind) == (b"100644", b"blob"), f"unexpected mode or object at {path!r}")
     text = git(repo, "cat-file", "blob", oid.decode()).decode("utf-8")
     require("\0" not in text, f"binary difference at {path!r}")
-    return text
+    # Git returns the stored bytes even on Windows. Only normalize the comparison text.
+    return text.replace("\r\n", "\n")
 
 
 def check_snapshots(repo, plan):
